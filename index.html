@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>맞춤형 수준별 진단 & AI 튜터</title>
+    
+    <!-- PWA Manifest 연결 -->
+    <link rel="manifest" href="?page=manifest">
+    <meta name="theme-color" content="#4f46e5">
+    
+    <!-- Tailwind CSS & Chart.js CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen">
+
+    <!-- 상단 동기화 로딩 배너 -->
+    <div id="globalLoadingBar" class="hidden fixed top-0 left-0 right-0 z-50 bg-amber-500 text-white text-xs font-bold py-1.5 text-center shadow-md">
+        ⏳ Google 스프레드시트 데이터베이스와 실시간 동기화 중입니다...
+    </div>
+
+    <!-- 헤더 -->
+    <header class="bg-indigo-600 text-white py-6 px-4 shadow-md">
+        <div class="max-w-5xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-bold" id="headerTitle">맞춤형 수준별 진단 & 튜터</h1>
+                <p class="text-indigo-200 text-sm mt-1">Google Sheets 중앙 DB 실시간 연동 · 수준별 코칭 & 교사용 대시보드</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="toggleManual()" class="bg-white/15 hover:bg-white/25 text-white text-xs px-3 py-1.5 rounded-lg border border-white/20 transition-colors font-medium">
+                    📖 사용 매뉴얼 열기/닫기
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto p-4 md:p-6 space-y-6">
+
+        <!-- 📖 홈 화면 사용 매뉴얼 섹션 -->
+        <section id="manualSection" class="bg-white rounded-xl shadow-sm border border-indigo-100 overflow-hidden transition-all">
+            <div class="bg-indigo-50/80 px-6 py-4 border-b border-indigo-100 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">📘</span>
+                    <h2 class="font-bold text-indigo-950 text-base md:text-lg">웹 앱 이용 매뉴얼 및 학습 가이드</h2>
+                </div>
+                <button onclick="toggleManual()" class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold">
+                    접기 ▲
+                </button>
+            </div>
+            
+            <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+                <!-- 학생용 가이드 -->
+                <div class="space-y-3 bg-slate-50 p-4 rounded-lg border border-slate-100">
+                    <div class="flex items-center gap-2 font-bold text-indigo-700 text-base">
+                        <span>🎓 학생용 이용 순서</span>
+                    </div>
+                    <ol class="list-decimal list-inside space-y-2 text-slate-600 leading-relaxed">
+                        <li><strong>정보 입력 및 객관식 풀이:</strong> 본인의 정확한 학번과 이름을 적은 뒤 객관식 문항의 보기를 선택합니다.</li>
+                        <li><strong>실시간 채점 및 수준 판정:</strong> 제출 즉시 <span class="text-emerald-600 font-semibold">[심화]</span>, <span class="text-amber-600 font-semibold">[기초]</span>, <span class="text-rose-600 font-semibold">[오개념]</span> 유형을 판정하고 Google 시트에 자동 기록합니다.</li>
+                        <li><strong>1:1 맞춤형 튜터링:</strong> 대화창에서 오개념 교정 피드백을 확인하고 핵심 키워드로 질문합니다.</li>
+                        <li><strong>개인 대시보드 조회:</strong> <strong>[2. 개인 학습 대시보드]</strong>에서 본인의 학번과 이름을 입력하면 어느 기기에서든 본인의 누적 성적 추이를 확인할 수 있습니다.</li>
+                    </ol>
+                </div>
+
+                <!-- 교사용 가이드 -->
+                <div class="space-y-3 bg-slate-50 p-4 rounded-lg border border-slate-100">
+                    <div class="flex items-center gap-2 font-bold text-slate-800 text-base">
+                        <span>👩‍🏫 교사용 지도 및 중앙 DB 관리 안내</span>
+                    </div>
+                    <ul class="list-disc list-inside space-y-2 text-slate-600 leading-relaxed">
+                        <li><strong>교사용 비밀번호 보호:</strong> <strong>[3. 교사용 탭]</strong> 진입 시 서버에 저장된 교사용 비밀번호 인증이 필요합니다.</li>
+                        <li><strong>전 기기 실시간 문항 배포:</strong> 교사 PC에서 과목명이나 문항·튜터 답변을 수정하면 모든 학생의 스마트폰/패드에 즉시 반영됩니다.</li>
+                        <li><strong>학급 통계 및 스프레드시트 원본:</strong> 모든 학생의 제출 기록이 중앙 Google 시트에 자동 누적되며, 대시보드에서 원본 시트 링크도 바로 열 수 있습니다.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- 탭 네비게이션 -->
+        <div class="flex border-b border-slate-200 gap-2 md:gap-4 text-sm md:text-base font-semibold overflow-x-auto">
+            <button id="tabNavDiag" onclick="switchTab('diagnostic')" class="py-2 px-3 md:px-4 border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap">1. 객관식 진단 평가 & 튜터</button>
+            <button id="tabNavDash" onclick="switchTab('dashboard')" class="py-2 px-3 md:px-4 border-b-2 border-transparent text-slate-500 hover:text-indigo-600 whitespace-nowrap">2. 개인 학습 대시보드</button>
+            <button id="tabNavTeacher" onclick="switchTab('teacher')" class="py-2 px-3 md:px-4 border-b-2 border-transparent text-slate-500 hover:text-indigo-600 whitespace-nowrap flex items-center gap-1">
+                <span>🔒 3. 학급 오개념 대시보드 & 문항 관리(교사용)</span>
+            </button>
+        </div>
+
+        <!-- 탭 1: 동적 객관식 진단 평가 & 튜터 섹션 -->
+        <section id="sectionDiagnostic" class="space-y-6">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                <div class="flex justify-between items-center mb-4 pb-2 border-b">
+                    <h2 class="text-xl font-bold text-slate-900" id="examFormTitle">📝 개념 진단 평가 (객관식)</h2>
+                    <span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-full" id="questionCountBadge">불러오는 중...</span>
+                </div>
+                
+                <form id="diagnosticForm" class="space-y-8">
+                    <!-- 학생 정보 입력 (필수값) -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">학번 (필수, 예: 10101)</label>
+                            <input type="text" id="studentId" placeholder="본인의 학번을 정확히 입력하세요" class="w-full p-2.5 border rounded-lg border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">이름 (필수)</label>
+                            <input type="text" id="studentName" placeholder="본인의 이름을 정확히 입력하세요" class="w-full p-2.5 border rounded-lg border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <!-- 동적 문항이 렌더링되는 컨테이너 -->
+                    <div id="dynamicQuestionsContainer" class="space-y-8">
+                        <div class="text-center py-10 text-slate-400 text-sm">
+                            ⏳ Google 스프레드시트에서 최신 진단 문항을 불러오고 있습니다...
+                        </div>
+                    </div>
+
+                    <div id="diagStatusMsg" class="hidden p-3 rounded-lg text-sm font-medium"></div>
+
+                    <button type="button" onclick="analyzeAnswers()" id="btnAnalyze"
+                            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-lg transition-colors shadow-sm">
+                        답안 제출 및 수준 진단 시작하기
+                    </button>
+                </form>
+            </div>
+
+            <!-- 진단 결과 및 1:1 Q&A 튜터링 영역 -->
+            <div id="tutorResultArea" class="hidden bg-white p-6 rounded-xl shadow-sm border border-slate-100 space-y-6">
+                <div class="p-4 rounded-lg bg-indigo-50 border border-indigo-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                        <span class="text-sm font-bold text-indigo-600 uppercase tracking-wider">진단 평가 결과 (Google 시트 저장 완료)</span>
+                        <h3 class="text-2xl font-bold mt-1" id="levelResultTitle">분석 중...</h3>
+                        <p class="text-slate-600 text-sm mt-1" id="levelResultDesc"></p>
+                    </div>
+                    <span id="levelBadge" class="px-4 py-2 rounded-full font-bold text-white bg-indigo-600">진단 진행 중</span>
+                </div>
+
+                <div class="border rounded-xl p-4 bg-slate-50 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1">
+                        <h4 class="font-bold text-slate-800 flex items-center gap-2">
+                            🤖 1:1 맞춤형 튜터링 대화방
+                        </h4>
+                        <span class="text-xs text-slate-500" id="tutorKeywordHint">등록된 핵심 키워드를 입력해 질문해 보세요!</span>
+                    </div>
+                    
+                    <div id="chatHistory" class="h-64 overflow-y-auto space-y-3 bg-white p-4 rounded-lg border border-slate-200"></div>
+
+                    <div class="flex gap-2">
+                        <input type="text" id="chatInput" placeholder="이해가 안 가는 개념이나 핵심 키워드를 질문해 보세요..." 
+                               onkeydown="if(event.key === 'Enter') sendChatMessage()"
+                               class="flex-1 p-3 border rounded-lg border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <button onclick="sendChatMessage()" id="btnSendChat" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-3 rounded-lg font-bold">
+                            전송
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 탭 2: 개인별 학습 분석 대시보드 -->
+        <section id="sectionDashboard" class="hidden space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900">📊 개인별 학습 분석 대시보드</h2>
+                    <p class="text-xs text-slate-500 mt-1">중앙 데이터베이스에서 학번과 이름이 모두 일치하는 학생 본인의 진단 기록만 조회합니다.</p>
+                </div>
+
+                <!-- 본인 기록 조회 필터 폼 -->
+                <div class="flex flex-wrap items-center gap-2 bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm">
+                    <input type="text" id="dashFilterId" placeholder="학번 (예: 10101)" class="w-28 p-2 border rounded-lg border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    <input type="text" id="dashFilterName" placeholder="이름 (예: 홍길동)" class="w-28 p-2 border rounded-lg border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    <button onclick="renderStudentDashboard()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition-colors">
+                        내 기록 조회
+                    </button>
+                </div>
+            </div>
+
+            <!-- 현재 조회 중인 학생 안내 배너 -->
+            <div id="dashStudentBanner" class="bg-indigo-50 border border-indigo-100 px-4 py-3 rounded-lg text-sm text-indigo-900 font-medium">
+                조회할 학생의 학번과 이름을 입력해 주세요.
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+                    <p class="text-sm font-semibold text-slate-500">나의 평균 점수</p>
+                    <p class="text-3xl font-extrabold text-indigo-600 mt-2" id="dashAvgScore">0점</p>
+                    <p class="text-xs text-slate-400 mt-1" id="dashTryCount">총 0회 진단 실시</p>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+                    <p class="text-sm font-semibold text-slate-500">최근 학습 수준</p>
+                    <p class="text-3xl font-extrabold text-slate-800 mt-2" id="dashCurrentLevel">기록 없음</p>
+                    <p class="text-xs text-slate-500 mt-1">최근 제출 기준</p>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+                    <p class="text-sm font-semibold text-slate-500">주요 취약 단원</p>
+                    <p class="text-2xl font-extrabold text-rose-500 mt-2 truncate" id="dashWeakArea">기록 없음</p>
+                    <p class="text-xs text-slate-400 mt-1">오답/오개념 발견 단원</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+                    <h3 class="font-bold text-slate-800 mb-4">📈 나의 성취도 점수 변화 추이</h3>
+                    <div class="h-64 flex items-center justify-center">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+                    <h3 class="font-bold text-slate-800 mb-4">🎯 나의 수준 유형 비율</h3>
+                    <div class="h-64 flex justify-center items-center">
+                        <canvas id="weaknessChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 탭 3: 교사용 섹션 (서버 비밀번호 잠금 게이트 + 인라인 상태 알림) -->
+        <section id="sectionTeacher" class="hidden space-y-6">
+            
+            <!-- 🔒 3-0. 교사용 비밀번호 잠금 화면 -->
+            <div id="teacherLockScreen" class="max-w-md mx-auto bg-white p-8 rounded-2xl shadow-sm border border-slate-200 text-center space-y-5 my-8">
+                <div class="w-14 h-14 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mx-auto text-2xl">
+                    🔒
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900" id="lockScreenTitle">교사용 페이지 비밀번호 인증</h2>
+                    <p class="text-xs text-slate-500 mt-1.5 leading-relaxed" id="lockScreenDesc">
+                        학급 전체 통계 열람 및 중앙 문항 관리를 위해 설정된 교사용 비밀번호를 입력하세요.
+                    </p>
+                </div>
+
+                <!-- 팝업 차단 환경에서도 100% 보이는 인라인 안내/오류 메시지 박스 -->
+                <div id="lockStatusMsg" class="hidden p-3 rounded-lg text-xs font-bold text-left leading-relaxed"></div>
+
+                <!-- 최초 비밀번호 미설정 시 안내 및 신규 설정 폼 -->
+                <div id="setupPasswordBox" class="hidden space-y-3 text-left bg-amber-50/70 p-4 rounded-xl border border-amber-200">
+                    <p class="text-xs font-bold text-amber-800">⚠️ 아직 교사용 비밀번호가 설정되지 않았습니다.</p>
+                    <p class="text-xs text-amber-700">앞으로 교사용 탭에 접속할 때 사용할 새 비밀번호(4자리 이상)를 설정해 주세요.</p>
+                    <input type="password" id="newTeacherPwdInput" placeholder="새 비밀번호 입력 (4자리 이상)" class="w-full p-2.5 border rounded-lg border-amber-300 bg-white text-sm">
+                    <input type="password" id="confirmTeacherPwdInput" placeholder="새 비밀번호 다시 입력" 
+                           onkeydown="if(event.key === 'Enter') setupTeacherPassword()"
+                           class="w-full p-2.5 border rounded-lg border-amber-300 bg-white text-sm">
+                    <button type="button" onclick="setupTeacherPassword()" id="btnSetupPwd" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-lg text-sm transition-colors">
+                        비밀번호 설정 및 입장하기
+                    </button>
+                </div>
+
+                <!-- 기존 비밀번호 입력 로그인 폼 -->
+                <div id="loginPasswordBox" class="space-y-3">
+                    <input type="password" id="loginTeacherPwdInput" placeholder="교사용 비밀번호를 입력하세요" 
+                           onkeydown="if(event.key === 'Enter') verifyTeacherPassword()"
+                           class="w-full p-3 border rounded-lg border-slate-300 text-center text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <button type="button" onclick="verifyTeacherPassword()" id="btnLoginPwd" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-lg text-sm transition-colors">
+                        교사용 페이지 잠금 해제
+                    </button>
+                </div>
+            </div>
+
+            <!-- 🔓 3-1. 교사용 실제 대시보드 및 문항 관리 화면 (인증 완료 후 표시) -->
+            <div id="teacherUnlockedContent" class="hidden space-y-8">
+                
+                <!-- 교사용 상단 보안 및 데이터 관리 바 -->
+                <div class="bg-slate-800 text-white p-4 rounded-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+                    <div class="flex flex-wrap items-center gap-2 text-sm">
+                        <span class="text-emerald-400 font-bold">🔓 교사 인증 완료</span>
+                        <span class="text-slate-400">|</span>
+                        <a id="googleSheetLink" href="#" target="_blank" class="text-indigo-300 hover:text-indigo-200 underline text-xs font-semibold">
+                            📊 Google 스프레드시트 원본 열기 ↗
+                        </a>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="renderTeacherDashboard()" class="bg-indigo-600 hover:bg-indigo-500 text-xs px-3 py-1.5 rounded-lg transition-colors font-semibold">
+                            🔄 통계 새로고침
+                        </button>
+                        <button onclick="openChangePwdBox()" class="bg-slate-700 hover:bg-slate-600 text-xs px-3 py-1.5 rounded-lg border border-slate-600 transition-colors">
+                            🔑 비밀번호 변경
+                        </button>
+                        <button onclick="resetStudentRecords()" class="bg-rose-600 hover:bg-rose-700 text-xs px-3 py-1.5 rounded-lg transition-colors font-semibold">
+                            🗑️ 학생 진단 기록 초기화
+                        </button>
+                        <button onclick="lockTeacherPage()" class="bg-slate-700 hover:bg-slate-600 text-xs px-3 py-1.5 rounded-lg border border-slate-600 transition-colors">
+                            🔒 잠그기
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 비밀번호 변경 패널 (토글) -->
+                <div id="changePwdPanel" class="hidden bg-amber-50 border border-amber-200 p-4 rounded-xl flex flex-col sm:flex-row items-center gap-3">
+                    <span class="text-xs font-bold text-amber-900 whitespace-nowrap">🔑 새 교사용 비밀번호 변경:</span>
+                    <input type="password" id="updateTeacherPwdInput" placeholder="변경할 새 비밀번호 입력 (4자리 이상)" class="flex-1 w-full p-2 border rounded-lg border-amber-300 bg-white text-sm">
+                    <div class="flex gap-2 w-full sm:w-auto">
+                        <button onclick="updateTeacherPassword()" class="flex-1 sm:flex-none bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 py-2 rounded-lg">변경 저장</button>
+                        <button onclick="document.getElementById('changePwdPanel').classList.add('hidden')" class="flex-1 sm:flex-none bg-white border border-slate-300 text-slate-600 text-xs font-bold px-3 py-2 rounded-lg">취소</button>
+                    </div>
+                </div>
+
+                <!-- 교사 관리 작업 상태 알림 박스 -->
+                <div id="teacherActionStatus" class="hidden p-3 rounded-lg text-xs font-bold"></div>
+
+                <!-- 과목 설정 및 문항/튜터 데이터 관리 섹션 -->
+                <div class="bg-white rounded-xl border-2 border-indigo-100 shadow-sm p-6 space-y-6">
+                    <div class="flex flex-col md:flex-row justify-between md:items-center gap-4 border-b pb-4">
+                        <div>
+                            <h2 class="text-xl font-bold text-indigo-950 flex items-center gap-2">
+                                <span>🛠️ 과목 설정 및 중앙 진단 문항·튜터 답변 관리</span>
+                            </h2>
+                            <p class="text-slate-500 text-xs mt-1">여기서 수정한 과목명과 문항은 Google 시트에 저장되어 모든 학생의 기기에 즉시 반영됩니다.</p>
+                        </div>
+                        <button onclick="resetToDefaultQuestions()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2 rounded-lg transition-colors whitespace-nowrap">
+                            🔄 기본 샘플(통합사회)로 복원
+                        </button>
+                    </div>
+
+                    <!-- 과목명 변경 폼 -->
+                    <div class="bg-indigo-50/60 p-4 rounded-lg border border-indigo-100 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                        <label class="text-sm font-bold text-indigo-900 whitespace-nowrap">📚 현재 적용 과목명:</label>
+                        <input type="text" id="subjectNameInput" placeholder="예: 고1 통합사회, 중2 과학, 고1 한국사" 
+                               class="flex-1 w-full p-2 border rounded-lg border-indigo-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button onclick="saveSubjectName()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold px-4 py-2 rounded-lg transition-colors whitespace-nowrap">
+                            과목명 저장
+                        </button>
+                    </div>
+
+                    <!-- 새 문항 추가 / 기존 문항 수정 에디터 폼 -->
+                    <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="font-bold text-slate-800 text-base" id="editorFormTitle">➕ 새 진단 문항 및 튜터 답변 추가하기</h3>
+                            <button type="button" id="btnCancelEdit" onclick="cancelEditQuestion()" class="hidden text-xs text-rose-600 font-bold hover:underline">
+                                수정 취소
+                            </button>
+                        </div>
+
+                        <input type="hidden" id="editQuestionIndex" value="-1">
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">단원명 (통계 집계 기준)</label>
+                                <input type="text" id="qChapterInput" placeholder="예: 세포와 생명의 연속성" class="w-full p-2.5 border rounded-lg border-slate-300 bg-white text-sm">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-bold text-slate-700 mb-1">객관식 문제 지문</label>
+                                <input type="text" id="qTextInput" placeholder="예: 다음 중 체세포 분열과 감수 분열의 차이점으로 옳은 것은?" class="w-full p-2.5 border rounded-lg border-slate-300 bg-white text-sm">
+                            </div>
+                        </div>
+
+                        <!-- 4개 보기 및 오답별 오개념 피드백 입력 -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-white p-3 rounded-lg border border-slate-200 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold text-indigo-600">보기 ①</span>
+                                    <label class="text-xs flex items-center gap-1 cursor-pointer font-semibold text-emerald-700">
+                                        <input type="radio" name="correctOptionRadio" value="1" checked> 정답으로 지정
+                                    </label>
+                                </div>
+                                <input type="text" id="opt1Text" placeholder="보기 ① 내용 입력" class="w-full p-2 border rounded border-slate-200 text-sm">
+                                <input type="text" id="opt1Feedback" placeholder="①번 선택 시 오개념 피드백 (정답일 경우 비워둠)" class="w-full p-1.5 border rounded border-rose-100 bg-rose-50/30 text-xs text-slate-600">
+                            </div>
+
+                            <div class="bg-white p-3 rounded-lg border border-slate-200 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold text-indigo-600">보기 ②</span>
+                                    <label class="text-xs flex items-center gap-1 cursor-pointer font-semibold text-emerald-700">
+                                        <input type="radio" name="correctOptionRadio" value="2"> 정답으로 지정
+                                    </label>
+                                </div>
+                                <input type="text" id="opt2Text" placeholder="보기 ② 내용 입력" class="w-full p-2 border rounded border-slate-200 text-sm">
+                                <input type="text" id="opt2Feedback" placeholder="②번 선택 시 오개념 피드백" class="w-full p-1.5 border rounded border-rose-100 bg-rose-50/30 text-xs text-slate-600">
+                            </div>
+
+                            <div class="bg-white p-3 rounded-lg border border-slate-200 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold text-indigo-600">보기 ③</span>
+                                    <label class="text-xs flex items-center gap-1 cursor-pointer font-semibold text-emerald-700">
+                                        <input type="radio" name="correctOptionRadio" value="3"> 정답으로 지정
+                                    </label>
+                                </div>
+                                <input type="text" id="opt3Text" placeholder="보기 ③ 내용 입력" class="w-full p-2 border rounded border-slate-200 text-sm">
+                                <input type="text" id="opt3Feedback" placeholder="③번 선택 시 오개념 피드백" class="w-full p-1.5 border rounded border-rose-100 bg-rose-50/30 text-xs text-slate-600">
+                            </div>
+
+                            <div class="bg-white p-3 rounded-lg border border-slate-200 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold text-indigo-600">보기 ④</span>
+                                    <label class="text-xs flex items-center gap-1 cursor-pointer font-semibold text-emerald-700">
+                                        <input type="radio" name="correctOptionRadio" value="4"> 정답으로 지정
+                                    </label>
+                                </div>
+                                <input type="text" id="opt4Text" placeholder="보기 ④ 내용 입력" class="w-full p-2 border rounded border-slate-200 text-sm">
+                                <input type="text" id="opt4Feedback" placeholder="④번 선택 시 오개념 피드백" class="w-full p-1.5 border rounded border-rose-100 bg-rose-50/30 text-xs text-slate-600">
+                            </div>
+                        </div>
+
+                        <!-- 1:1 Q&A 튜터 답변 데이터 연동 입력 -->
+                        <div class="bg-indigo-50/50 p-3.5 rounded-lg border border-indigo-100 space-y-2">
+                            <p class="text-xs font-bold text-indigo-900">🤖 1:1 튜터 Q&A 답변 데이터 연동 (학생이 아래 키워드로 질문 시 자동 답변)</p>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <div>
+                                    <input type="text" id="tutorKeywordsInput" placeholder="핵심 키워드 (쉼표 구분, 예: 체세포, 염색체)" class="w-full p-2 border rounded border-indigo-200 bg-white text-xs">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <input type="text" id="tutorReplyInput" placeholder="튜터가 학생에게 들려줄 핵심 개념 설명 및 오개념 교정 해설" class="w-full p-2 border rounded border-indigo-200 bg-white text-xs">
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="button" onclick="saveQuestionItem()" id="btnSaveQuestion" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-lg text-sm transition-colors">
+                            문항 및 튜터 답변 Google 시트에 저장하기
+                        </button>
+                    </div>
+
+                    <!-- 현재 등록된 문항 리스트 -->
+                    <div class="space-y-3">
+                        <h3 class="font-bold text-slate-800 text-sm">📋 현재 출제 중인 문항 목록 (<span id="manageQuestionCount">0</span>문항)</h3>
+                        <div id="manageQuestionsList" class="space-y-2"></div>
+                    </div>
+                </div>
+
+                <!-- 학급 전체 실시간 학습 데이터 대시보드 -->
+                <div class="space-y-6 pt-4 border-t border-slate-200">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">👩‍🏫 학급 전체 실시간 학습 데이터 대시보드</h2>
+                        <p class="text-slate-500 text-sm mt-1">모든 학생의 기기에서 Google 시트로 제출된 전체 응답 데이터를 집계합니다.</p>
+                    </div>
+
+                    <!-- 요약 카드 -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+                            <p class="text-xs font-semibold text-slate-500">총 제출 건수</p>
+                            <p class="text-2xl font-bold text-slate-800 mt-1" id="tCardTotal">0건</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+                            <p class="text-xs font-semibold text-slate-500">학급 평균 점수</p>
+                            <p class="text-2xl font-bold text-indigo-600 mt-1" id="tCardAvg">0점</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+                            <p class="text-xs font-semibold text-rose-500">오개념 제출 건수</p>
+                            <p class="text-2xl font-bold text-rose-600 mt-1" id="tCardMisconcept">0건</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+                            <p class="text-xs font-semibold text-amber-500">기초 부족 건수</p>
+                            <p class="text-2xl font-bold text-amber-600 mt-1" id="tCardBasic">0건</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+                            <h3 class="font-bold text-slate-800 mb-4">👥 제출 학생 이해 수준 분포</h3>
+                            <div class="h-64 flex justify-center items-center">
+                                <canvas id="classLevelChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+                            <h3 class="font-bold text-slate-800 mb-4">⚠️ 단원별 오개념 집중 발생 현황</h3>
+                            <div class="h-64 flex items-center justify-center">
+                                <canvas id="classMisconceptChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 실시간 응답 기록 테이블 -->
+                    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-5">
+                        <h3 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+                            <span>📋 전체 학생 제출 현황 목록</span>
+                            <span class="text-xs font-normal bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full" id="tTableCount">총 0건 제출</span>
+                        </h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left text-slate-600">
+                                <thead class="text-xs text-slate-700 uppercase bg-slate-50 border-b">
+                                    <tr>
+                                        <th class="px-4 py-3">제출 시간</th>
+                                        <th class="px-4 py-3">학번/이름</th>
+                                        <th class="px-4 py-3">판정 수준</th>
+                                        <th class="px-4 py-3">취약 개념/오개념 내역</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="teacherTableBody" class="divide-y divide-slate-100">
+                                    <tr>
+                                        <td colspan="4" class="px-4 py-6 text-center text-slate-400">데이터를 불러오는 중...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // PWA Service Worker 등록
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('?page=sw')
+                    .then(reg => console.log('Service Worker 등록 성공:', reg.scope))
+                    .catch(err => console.log('Service Worker 등록 실패:', err));
+            });
+        }
+
+        // --- 전역 상태 변수 ---
+        let appState = {
+            subject: "고1 통합사회",
+            hasPassword: false,
+            questions: [],
+            sheetUrl: "#"
+        };
+        let isTeacherAuthenticated = false;
+        let charts = {};
+
+        function setGlobalLoading(isLoading) {
+            const bar = document.getElementById('globalLoadingBar');
+            if (isLoading) bar.classList.remove('hidden');
+            else bar.classList.add('hidden');
+        }
+
+        // 인라인 상태 메시지 출력 헬퍼 (브라우저 alert 차단 대비)
+        function showInlineMessage(elementId, message, type) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            el.classList.remove('hidden', 'bg-rose-50', 'text-rose-700', 'border-rose-200', 'bg-emerald-50', 'text-emerald-700', 'border-emerald-200', 'bg-indigo-50', 'text-indigo-700', 'border-indigo-200');
+            el.classList.add('border');
+
+            if (type === 'error') {
+                el.classList.add('bg-rose-50', 'text-rose-700', 'border-rose-200');
+            } else if (type === 'success') {
+                el.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+            } else {
+                el.classList.add('bg-indigo-50', 'text-indigo-700', 'border-indigo-200');
+            }
+            el.innerHTML = message;
+        }
+
+        function hideInlineMessage(elementId) {
+            const el = document.getElementById(elementId);
+            if (el) el.classList.add('hidden');
+        }
+
+        // --- 1. 앱 최초 로드 시 Google Sheets에서 설정 및 문항 가져오기 ---
+        window.addEventListener('load', () => {
+            loadInitialDataFromServer();
+        });
+
+        function loadInitialDataFromServer() {
+            setGlobalLoading(true);
+            google.script.run
+                .withSuccessHandler((res) => {
+                    appState = res;
+                    applySubjectUI();
+                    renderExamQuestions();
+                    document.getElementById('googleSheetLink').href = appState.sheetUrl || "#";
+                    setGlobalLoading(false);
+                })
+                .withFailureHandler((err) => {
+                    setGlobalLoading(false);
+                    document.getElementById('dynamicQuestionsContainer').innerHTML = `
+                        <div class="p-4 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-sm">
+                            ⚠️ <strong>Google 시트 연결 오류:</strong> ${err.message}<br>
+                            Apps Script 편집기에서 [배포 -> 배포 관리 -> 새 버전]으로 재배포 및 권한 승인이 완료되었는지 확인해 주세요.
+                        </div>
+                    `;
+                })
+                .getInitialAppData();
+        }
+
+        function applySubjectUI() {
+            const subj = appState.subject;
+            document.getElementById('headerTitle').innerText = `${subj} 맞춤형 수준별 진단 & 튜터`;
+            document.getElementById('examFormTitle').innerText = `📝 ${subj} 개념 진단 평가 (객관식)`;
+            document.getElementById('subjectNameInput').value = subj;
+        }
+
+        function saveSubjectName() {
+            const newSubj = document.getElementById('subjectNameInput').value.trim();
+            if (!newSubj) {
+                showInlineMessage('teacherActionStatus', '⚠️ 과목명을 입력한 뒤 저장 버튼을 눌러주세요.', 'error');
+                return;
+            }
+            setGlobalLoading(true);
+            google.script.run
+                .withSuccessHandler(() => {
+                    appState.subject = newSubj;
+                    applySubjectUI();
+                    setGlobalLoading(false);
+                    showInlineMessage('teacherActionStatus', `✅ 과목명이 '${newSubj}'(으)로 저장되어 모든 기기에 반영되었습니다!`, 'success');
+                })
+                .withFailureHandler((err) => {
+                    setGlobalLoading(false);
+                    showInlineMessage('teacherActionStatus', `❌ 과목명 저장 오류: ${err.message}`, 'error');
+                })
+                .saveSubjectOnServer(newSubj);
+        }
+
+        function resetStudentRecords() {
+            setGlobalLoading(true);
+            showInlineMessage('teacherActionStatus', '⏳ Google 스프레드시트의 학생 진단 기록을 초기화하는 중입니다...', 'info');
+            google.script.run
+                .withSuccessHandler(() => {
+                    setGlobalLoading(false);
+                    showInlineMessage('teacherActionStatus', '✅ 모든 학생 진단 기록이 초기화되었습니다.', 'success');
+                    renderTeacherDashboard();
+                })
+                .withFailureHandler((err) => {
+                    setGlobalLoading(false);
+                    showInlineMessage('teacherActionStatus', `❌ 초기화 오류: ${err.message}`, 'error');
+                })
+                .clearAllStudentRecordsOnServer();
+        }
+
+        function resetToDefaultQuestions() {
+            setGlobalLoading(true);
+            showInlineMessage('teacherActionStatus', '⏳ 기본 샘플 문항(고1 통합사회)으로 복원하는 중입니다...', 'info');
+            google.script.run
+                .withSuccessHandler((res) => {
+                    appState.subject = res.subject;
+                    appState.questions = res.questions;
+                    applySubjectUI();
+                    renderExamQuestions();
+                    renderManageQuestionsList();
+                    setGlobalLoading(false);
+                    showInlineMessage('teacherActionStatus', '✅ 기본 샘플 문항으로 복원되었습니다.', 'success');
+                })
+                .withFailureHandler((err) => {
+                    setGlobalLoading(false);
+                    showInlineMessage('teacherActionStatus', `❌ 복원 오류: ${err.message}`, 'error');
+                })
+                .resetDefaultQuestionsOnServer();
+        }
+
+        // --- 2. 교사용 페이지 비밀번호 인증 로직 (인라인 메시지 적용) ---
+        function checkTeacherLockState() {
+            const lockScreen = document.getElementById('teacherLockScreen');
+            const unlockedContent = document.getElementById('teacherUnlockedContent');
+            const setupBox = document.getElementById('setupPasswordBox');
+            const loginBox = document.getElementById('loginPasswordBox');
+
+            hideInlineMessage('lockStatusMsg');
+
+            if (isTeacherAuthenticated) {
+                lockScreen.classList.add('hidden');
+                unlockedContent.classList.remove('hidden');
+                renderManageQuestionsList();
+                renderTeacherDashboard();
+                return;
+            }
+
+            lockScreen.classList.remove('hidden');
+            unlockedContent.classList.add('hidden');
+
+            if (!appState.hasPassword) {
+                document.getElementById('lockScreenTitle').innerText = "교사용 비밀번호 최초 설정";
+                document.getElementById('lockScreenDesc').innerText = "보안을 위해 교사용 페이지에 접근할 비밀번호를 먼저 설정해 주세요.";
+                setupBox.classList.remove('hidden');
+                loginBox.classList.add('hidden');
+            } else {
+                document.getElementById('lockScreenTitle').innerText = "교사용 페이지 비밀번호 인증";
+                document.getElementById('lockScreenDesc').innerText = "학급 전체 통계 열람 및 중앙 문항 관리를 위해 설정된 비밀번호를 입력하세요.";
+                setupBox.classList.add('hidden');
+                loginBox.classList.remove('hidden');
+                document.getElementById('loginTeacherPwdInput').value = "";
+            }
+        }
+
+        function setupTeacherPassword() {
+            const newPwd = document.getElementById('newTeacherPwdInput').value.trim();
+            const confirmPwd = document.getElementById('confirmTeacherPwdInput').value.trim();
+            const btn = document.getElementById('btnSetupPwd');
+
+            if (newPwd.length < 4) {
+                showInlineMessage('lockStatusMsg', '⚠️ 보안을 위해 비밀번호를 <strong>4자리 이상</strong> 입력해 주세요.', 'error');
+                return;
+            }
+            if (newPwd !== confirmPwd) {
+                showInlineMessage('lockStatusMsg', '⚠️ 입력한 두 비밀번호가 일치하지 않습니다. 다시 확인해 주세요.', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = "⏳ Google 시트에 비밀번호 저장 중...";
+            setGlobalLoading(true);
+            showInlineMessage('lockStatusMsg', '⏳ Google 스프레드시트에 비밀번호를 등록하고 있습니다. 잠시만 기다려 주세요...', 'info');
+
+            google.script.run
+                .withSuccessHandler(() => {
+                    btn.disabled = false;
+                    btn.innerText = "비밀번호 설정 및 입장하기";
+                    appState.hasPassword = true;
+                    isTeacherAuthenticated = true;
+                    setGlobalLoading(false);
+                    checkTeacherLockState();
+                })
+                .withFailureHandler((err) => {
+                    btn.disabled = false;
+                    btn.innerText = "비밀번호 설정 및 입장하기";
+                    setGlobalLoading(false);
+                    showInlineMessage('lockStatusMsg', `❌ <strong>비밀번호 설정 실패:</strong> ${err.message}<br>Apps Script 편집기에서 [배포 -> 배포 관리 -> 새 버전]으로 재배포했는지 확인해 주세요.`, 'error');
+                })
+                .setTeacherPasswordOnServer(newPwd);
+        }
+
+        function verifyTeacherPassword() {
+            const inputPwd = document.getElementById('loginTeacherPwdInput').value.trim();
+            const btn = document.getElementById('btnLoginPwd');
+
+            if (!inputPwd) {
+                showInlineMessage('lockStatusMsg', '⚠️ 비밀번호를 입력해 주세요.', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = "⏳ 비밀번호 확인 중...";
+            setGlobalLoading(true);
+            showInlineMessage('lockStatusMsg', '⏳ Google 시트에서 비밀번호를 확인하고 있습니다...', 'info');
+
+            google.script.run
+                .withSuccessHandler((isValid) => {
+                    btn.disabled = false;
+                    btn.innerText = "교사용 페이지 잠금 해제";
+                    setGlobalLoading(false);
+                    if (isValid) {
+                        isTeacherAuthenticated = true;
+                        checkTeacherLockState();
+                    } else {
+                        showInlineMessage('lockStatusMsg', '❌ 비밀번호가 올바르지 않습니다. 다시 확인해 주세요.', 'error');
+                        document.getElementById('loginTeacherPwdInput').value = "";
+                        document.getElementById('loginTeacherPwdInput').focus();
+                    }
+                })
+                .withFailureHandler((err) => {
+                    btn.disabled = false;
+                    btn.innerText = "교사용 페이지 잠금 해제";
+                    setGlobalLoading(false);
+                    showInlineMessage('lockStatusMsg', `❌ <strong>인증 통신 오류:</strong> ${err.message}`, 'error');
+                })
+                .verifyTeacherPasswordOnServer(inputPwd);
+        }
+
+        function lockTeacherPage() {
+            isTeacherAuthenticated = false;
+            checkTeacherLockState();
+        }
+
+        function openChangePwdBox() {
+            document.getElementById('changePwdPanel').classList.remove('hidden');
+            document.getElementById('updateTeacherPwdInput').value = "";
+        }
+
+        function updateTeacherPassword() {
+            const updatedPwd = document.getElementById('updateTeacherPwdInput').value.trim();
+            if (updatedPwd.length < 4) {
+                showInlineMessage('teacherActionStatus', '⚠️ 새 비밀번호를 4자리 이상 입력해 주세요.', 'error');
+                return;
+            }
+            setGlobalLoading(true);
+            google.script.run
+                .withSuccessHandler(() => {
+                    setGlobalLoading(false);
+                    document.getElementById('changePwdPanel').classList.add('hidden');
+                    showInlineMessage('teacherActionStatus', '✅ 교사용 비밀번호가 성공적으로 변경되었습니다!', 'success');
+                })
+                .withFailureHandler((err) => {
+                    setGlobalLoading(false);
+                    showInlineMessage('teacherActionStatus', `❌ 비밀번호 변경 오류: ${err.message}`, 'error');
+                })
+                .setTeacherPasswordOnServer(updatedPwd);
+        }
+
+        // --- 3. 학생용 시험지 동적 렌더링 ---
+        function renderExamQuestions() {
+            const questions = appState.questions || [];
+            const container = document.getElementById('dynamicQuestionsContainer');
+            document.getElementById('questionCountBadge').innerText = `총 ${questions.length}문항`;
+
+            if (questions.length === 0) {
+                container.innerHTML = `<p class="text-center text-slate-400 py-8">현재 등록된 진단 문항이 없습니다. 교사용 탭에서 문항을 추가해 주세요.</p>`;
+                return;
+            }
+
+            const allKeywords = questions.flatMap(q => q.tutorKeywords || []).slice(0, 6);
+            if (allKeywords.length > 0) {
+                document.getElementById('tutorKeywordHint').innerText = `추천 질문 키워드: ${allKeywords.join(', ')}`;
+            }
+
+            container.innerHTML = questions.map((q, idx) => `
+                <div class="space-y-3">
+                    <p class="font-semibold text-slate-900">
+                        Q${idx + 1}. <span class="text-indigo-600">[${q.chapter}]</span> ${q.question}
+                    </p>
+                    <div class="space-y-2 pl-1">
+                        ${q.options.map((optText, optIdx) => {
+                            const val = String(optIdx + 1);
+                            return `
+                                <label class="flex items-center gap-3 p-3 rounded-lg border border-slate-200 hover:bg-indigo-50/50 cursor-pointer transition-colors">
+                                    <input type="radio" name="q_${idx}" value="${val}" class="w-4 h-4 text-indigo-600">
+                                    <span class="text-sm text-slate-700">${optText}</span>
+                                </label>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- 4. 교사용 문항 관리 ---
+        function renderManageQuestionsList() {
+            const questions = appState.questions || [];
+            const listEl = document.getElementById('manageQuestionsList');
+            document.getElementById('manageQuestionCount').innerText = questions.length;
+
+            if (questions.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center border rounded-lg">등록된 문항이 없습니다.</p>`;
+                return;
+            }
+
+            listEl.innerHTML = questions.map((q, idx) => `
+                <div class="p-4 rounded-lg border border-slate-200 bg-white flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded">Q${idx + 1}</span>
+                            <span class="text-xs font-semibold text-slate-500">[${q.chapter}]</span>
+                            <span class="text-xs font-bold text-emerald-600">정답: ${q.correct}번</span>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-800">${q.question}</p>
+                        <p class="text-xs text-slate-400">튜터 키워드: ${(q.tutorKeywords || []).join(', ') || '없음'}</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="editQuestionItem(${idx})" class="px-3 py-1.5 text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 rounded hover:bg-amber-100">
+                            ✏️ 수정
+                        </button>
+                        <button type="button" onclick="deleteQuestionItem(${idx})" class="px-3 py-1.5 text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 rounded hover:bg-rose-100">
+                            🗑️ 삭제
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function saveQuestionItem() {
+            const chapter = document.getElementById('qChapterInput').value.trim() || "일반 단원";
+            const question = document.getElementById('qTextInput').value.trim();
+            const opt1 = document.getElementById('opt1Text').value.trim();
+            const opt2 = document.getElementById('opt2Text').value.trim();
+            const opt3 = document.getElementById('opt3Text').value.trim();
+            const opt4 = document.getElementById('opt4Text').value.trim();
+
+            if (!question || !opt1 || !opt2 || !opt3 || !opt4) {
+                showInlineMessage('teacherActionStatus', '⚠️ 문제 지문과 4개의 보기를 모두 입력해 주세요!', 'error');
+                return;
+            }
+
+            const correctVal = document.querySelector('input[name="correctOptionRadio"]:checked').value;
+            const feedbacks = {
+                "1": document.getElementById('opt1Feedback').value.trim() || `[${chapter}] 1번 선지 선택 오답`,
+                "2": document.getElementById('opt2Feedback').value.trim() || `[${chapter}] 2번 선지 선택 오답`,
+                "3": document.getElementById('opt3Feedback').value.trim() || `[${chapter}] 3번 선지 선택 오답`,
+                "4": document.getElementById('opt4Feedback').value.trim() || `[${chapter}] 4번 선지 선택 오답`
+            };
+            feedbacks[correctVal] = "";
+
+            const rawKeywords = document.getElementById('tutorKeywordsInput').value.trim();
+            const tutorKeywords = rawKeywords ? rawKeywords.split(',').map(k => k.trim()).filter(k => k) : [];
+            const tutorReply = document.getElementById('tutorReplyInput').value.trim();
+
+            const newQuestionObj = {
+                id: "q_" + Date.now(),
+                chapter,
+                question,
+                options: [
+                    opt1.startsWith('①') ? opt1 : `① ${opt1}`,
+                    opt2.startsWith('②') ? opt2 : `② ${opt2}`,
+                    opt3.startsWith('③') ? opt3 : `③ ${opt3}`,
+                    opt4.startsWith('④') ? opt4 : `④ ${opt4}`
+                ],
+                correct: correctVal,
+                feedbacks,
+                tutorKeywords,
+                tutorReply
+            };
+
+            const updatedQuestions = [...appState.questions];
+            const editIdx = parseInt(document.getElementById('editQuestionIndex').value, 10);
+
+            if (editIdx >= 0 && editIdx < updatedQuestions.length) {
+                updatedQuestions[editIdx] = newQuestionObj;
+            } else {
+                updatedQuestions.push(newQuestionObj);
+            }
+
+            setGlobalLoading(true);
+            google.script.run
+                .withSuccessHandler(() => {
+                    appState.questions = updatedQuestions;
+                    cancelEditQuestion();
+                    renderExamQuestions();
+                    renderManageQuestionsList();
+                    setGlobalLoading(false);
+                    showInlineMessage('teacherActionStatus', '✅ 문항 및 튜터 답변이 Google 시트에 저장되어 모든 기기에 반영되었습니다!', 'success');
+                })
+                .withFailureHandler((err) => {
+                    setGlobalLoading(false);
+                    showInlineMessage('teacherActionStatus', `❌ 문항 저장 오류: ${err.message}`, 'error');
+                })
+                .saveAllQuestionsOnServer(updatedQuestions);
+        }
+
+        function editQuestionItem(idx) {
+            const q = appState.questions[idx];
+            if (!q) return;
+
+            document.getElementById('editQuestionIndex').value = idx;
+            document.getElementById('editorFormTitle').innerText = `✏️ Q${idx + 1} 문항 수정 중`;
+            document.getElementById('btnSaveQuestion').innerText = `Q${idx + 1} 수정 내용 Google 시트에 저장하기`;
+            document.getElementById('btnCancelEdit').classList.remove('hidden');
+
+            document.getElementById('qChapterInput').value = q.chapter;
+            document.getElementById('qTextInput').value = q.question;
+            document.getElementById('opt1Text').value = q.options[0].replace(/^①\s*/, '');
+            document.getElementById('opt2Text').value = q.options[1].replace(/^②\s*/, '');
+            document.getElementById('opt3Text').value = q.options[2].replace(/^③\s*/, '');
+            document.getElementById('opt4Text').value = q.options[3].replace(/^④\s*/, '');
+
+            document.getElementById('opt1Feedback').value = q.feedbacks["1"] || "";
+            document.getElementById('opt2Feedback').value = q.feedbacks["2"] || "";
+            document.getElementById('opt3Feedback').value = q.feedbacks["3"] || "";
+            document.getElementById('opt4Feedback').value = q.feedbacks["4"] || "";
+
+            const radio = document.querySelector(`input[name="correctOptionRadio"][value="${q.correct}"]`);
+            if (radio) radio.checked = true;
+
+            document.getElementById('tutorKeywordsInput').value = (q.tutorKeywords || []).join(', ');
+            document.getElementById('tutorReplyInput').value = q.tutorReply || "";
+
+            document.getElementById('editorFormTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function cancelEditQuestion() {
+            document.getElementById('editQuestionIndex').value = "-1";
+            document.getElementById('editorFormTitle').innerText = "➕ 새 진단 문항 및 튜터 답변 추가하기";
+            document.getElementById('btnSaveQuestion').innerText = "문항 및 튜터 답변 Google 시트에 저장하기";
+            document.getElementById('btnCancelEdit').classList.add('hidden');
+
+            document.getElementById('qChapterInput').value = "";
+            document.getElementById('qTextInput').value = "";
+            document.getElementById('opt1Text').value = "";
+            document.getElementById('opt2Text').value = "";
+            document.getElementById('opt3Text').value = "";
+            document.getElementById('opt4Text').value = "";
+            document.getElementById('opt1Feedback').value = "";
+            document.getElementById('opt2Feedback').value = "";
+            document.getElementById('opt3Feedback').value = "";
+            document.getElementById('opt4Feedback').value = "";
+            document.querySelector('input[name="correctOptionRadio"][value="1"]').checked = true;
+            document.getElementById('tutorKeywordsInput').value = "";
+            document.getElementById('tutorReplyInput').value = "";
+        }
+
+        function deleteQuestionItem(idx) {
+            if (appState.questions.length <= 1) {
+                showInlineMessage('teacherActionStatus', '⚠️ 최소 1개 이상의 문항은 유지되어야 합니다.', 'error');
+                return;
+            }
+            const updatedQuestions = [...appState.questions];
+            updatedQuestions.splice(idx, 1);
+
+            setGlobalLoading(true);
+            google.script.run
+                .withSuccessHandler(() => {
+                    appState.questions = updatedQuestions;
+                    renderExamQuestions();
+                    renderManageQuestionsList();
+                    setGlobalLoading(false);
+                    showInlineMessage('teacherActionStatus', `✅ Q${idx + 1} 문항이 삭제되었습니다.`, 'success');
+                })
+                .withFailureHandler((err) => {
+                    setGlobalLoading(false);
+                    showInlineMessage('teacherActionStatus', `❌ 삭제 오류: ${err.message}`, 'error');
+                })
+                .saveAllQuestionsOnServer(updatedQuestions);
+        }
+
+        // --- 5. 동적 채점 및 Google Sheets 기록 전송 ---
+        function analyzeAnswers() {
+            hideInlineMessage('diagStatusMsg');
+            const questions = appState.questions || [];
+            if (questions.length === 0) {
+                showInlineMessage('diagStatusMsg', '⚠️ 출제된 문항이 없습니다.', 'error');
+                return;
+            }
+
+            const sId = document.getElementById('studentId').value.trim();
+            const sName = document.getElementById('studentName').value.trim();
+
+            if (!sId || !sName) {
+                showInlineMessage('diagStatusMsg', '⚠️ 개인별 학습 기록 분리를 위해 <strong>학번과 이름</strong>을 반드시 입력해 주세요!', 'error');
+                if (!sId) document.getElementById('studentId').focus();
+                else document.getElementById('studentName').focus();
+                return;
+            }
+
+            let correctCount = 0;
+            let misconceptions = [];
+            let weakChapters = [];
+
+            for (let i = 0; i < questions.length; i++) {
+                const selected = document.querySelector(`input[name="q_${i}"]:checked`);
+                if (!selected) {
+                    showInlineMessage('diagStatusMsg', `⚠️ <strong>${i + 1}번 문항</strong>의 답안을 선택해 주세요!`, 'error');
+                    return;
+                }
+
+                const q = questions[i];
+                const chosenVal = selected.value;
+
+                if (chosenVal === q.correct) {
+                    correctCount++;
+                } else {
+                    weakChapters.push(q.chapter);
+                    const fb = q.feedbacks[chosenVal] || `[${q.chapter}] 오답 선택`;
+                    misconceptions.push(`Q${i + 1}: ${fb}`);
+                }
+            }
+
+            const points = Math.round((correctCount / questions.length) * 100);
+            const mainWeakChapter = weakChapters.length > 0 ? weakChapters[0] : "없음";
+
+            let level = "기초";
+            let feedback = "";
+
+            if (correctCount === questions.length) {
+                level = "심화";
+                feedback = `완벽합니다! 모든 문항(${questions.length}문항)의 핵심 개념을 정확히 이해하고 있습니다. 심화 탐구 활동을 이어가 보세요!`;
+            } else if (misconceptions.some(m => m.includes('오개념'))) {
+                level = "오개념";
+                feedback = `선택하신 오답 분석 결과, 다음과 같은 <strong>개념적 오해(오개념)</strong>가 발견되었습니다:<br><br>• ${misconceptions.join('<br>• ')}<br><br>아래 대화방에서 관련 키워드를 질문하여 바로잡아 보세요!`;
+            } else {
+                level = "기초";
+                feedback = `핵심 개념의 기초 다지기가 필요합니다:<br><br>• ${misconceptions.join('<br>• ')}<br><br>기본 용어부터 차근차근 복습해 봅시다.`;
+            }
+
+            const now = new Date();
+            const timeStr = `${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+            
+            const recordPayload = {
+                timestamp: timeStr,
+                studentId: sId,
+                studentName: sName,
+                score: points,
+                level: level,
+                misconceptions: misconceptions,
+                weakChapter: mainWeakChapter
+            };
+
+            const btn = document.getElementById('btnAnalyze');
+            btn.disabled = true;
+            btn.innerText = "⏳ Google 시트에 결과 저장 및 분석 중...";
+            setGlobalLoading(true);
+
+            google.script.run
+                .withSuccessHandler(() => {
+                    btn.disabled = false;
+                    btn.innerText = "답안 제출 및 수준 진단 시작하기";
+                    setGlobalLoading(false);
+
+                    document.getElementById('dashFilterId').value = sId;
+                    document.getElementById('dashFilterName').value = sName;
+
+                    const resultArea = document.getElementById('tutorResultArea');
+                    resultArea.classList.remove('hidden');
+
+                    let badgeBg = "bg-amber-500";
+                    if (level === "심화") badgeBg = "bg-emerald-600";
+                    if (level === "오개념") badgeBg = "bg-rose-600";
+
+                    document.getElementById('levelResultTitle').innerText = `${level} 학습자 유형 (${points}점)`;
+                    document.getElementById('levelResultDesc').innerText = `${sId} ${sName} 학생의 진단 결과가 중앙 시트에 저장되었습니다. (${correctCount}/${questions.length} 정답)`;
+                    
+                    const badge = document.getElementById('levelBadge');
+                    badge.className = `px-4 py-2 rounded-full font-bold text-white ${badgeBg}`;
+                    badge.innerText = `${level} 유형`;
+
+                    const chatHistory = document.getElementById('chatHistory');
+                    chatHistory.innerHTML = `
+                        <div class="bg-indigo-50 p-3 rounded-lg text-slate-800 text-sm leading-relaxed border border-indigo-100">
+                            <span class="font-bold text-indigo-600 block mb-1">🤖 맞춤형 튜터</span>
+                            안녕하세요 <strong>${sName}</strong> 학생! 분석 결과 <strong>[${level}]</strong> 유형으로 판정되었습니다.<br><br>
+                            ${feedback}<br><br>
+                            궁금한 개념이 있다면 아래에 질문해 주세요!
+                        </div>
+                    `;
+                    resultArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                })
+                .withFailureHandler((err) => {
+                    btn.disabled = false;
+                    btn.innerText = "답안 제출 및 수준 진단 시작하기";
+                    setGlobalLoading(false);
+                    showInlineMessage('diagStatusMsg', `❌ 답안 저장 중 오류 발생: ${err.message}`, 'error');
+                })
+                .saveStudentRecordOnServer(recordPayload);
+        }
+
+        // --- 6. 동적 1:1 Q&A 튜터 응답 엔진 ---
+        function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            const chatHistory = document.getElementById('chatHistory');
+            chatHistory.innerHTML += `
+                <div class="bg-slate-100 p-3 rounded-lg text-slate-800 text-sm text-right ml-12">
+                    <span class="font-bold text-slate-600 block mb-1">나</span>
+                    ${message}
+                </div>
+            `;
+            input.value = '';
+
+            const msgLower = message.toLowerCase();
+            const questions = appState.questions || [];
+            let matchedReply = null;
+
+            for (const q of questions) {
+                if (q.tutorKeywords && q.tutorReply) {
+                    const isMatch = q.tutorKeywords.some(kw => kw && msgLower.includes(kw.toLowerCase()));
+                    if (isMatch) {
+                        matchedReply = `<span class="text-xs font-bold text-indigo-600 block mb-1">[${q.chapter} 핵심 개념 해설]</span>${q.tutorReply}`;
+                        break;
+                    }
+                }
+            }
+
+            if (!matchedReply) {
+                const sampleKeywords = questions.flatMap(q => q.tutorKeywords || []).slice(0, 5).join(', ');
+                matchedReply = `좋은 질문입니다! 현재 출제된 단원의 핵심 키워드(예: <strong>${sampleKeywords || '단원 핵심 용어'}</strong>)를 포함해서 질문해 주시면 등록된 상세 해설을 바로 안내해 드릴게요!`;
+            }
+
+            setTimeout(() => {
+                chatHistory.innerHTML += `
+                    <div class="bg-indigo-50 p-3 rounded-lg text-slate-800 text-sm leading-relaxed border border-indigo-100">
+                        <span class="font-bold text-indigo-600 block mb-1">🤖 맞춤형 튜터</span>
+                        ${matchedReply}
+                    </div>
+                `;
+                chatHistory.scrollTop = chatHistory.scrollHeight;
+            }, 250);
+        }
+
+        // --- 7. 탭 전환 및 개인/교사 대시보드 렌더링 ---
+        function toggleManual() {
+            document.getElementById('manualSection').classList.toggle('hidden');
+        }
+
+        function switchTab(tab) {
+            const diagSec = document.getElementById('sectionDiagnostic');
+            const dashSec = document.getElementById('sectionDashboard');
+            const teacherSec = document.getElementById('sectionTeacher');
+            
+            const tabDiag = document.getElementById('tabNavDiag');
+            const tabDash = document.getElementById('tabNavDash');
+            const tabTeacher = document.getElementById('tabNavTeacher');
+
+            diagSec.classList.add('hidden');
+            dashSec.classList.add('hidden');
+            teacherSec.classList.add('hidden');
+
+            tabDiag.className = "py-2 px-3 md:px-4 border-b-2 border-transparent text-slate-500 hover:text-indigo-600 whitespace-nowrap";
+            tabDash.className = "py-2 px-3 md:px-4 border-b-2 border-transparent text-slate-500 hover:text-indigo-600 whitespace-nowrap";
+            tabTeacher.className = "py-2 px-3 md:px-4 border-b-2 border-transparent text-slate-500 hover:text-indigo-600 whitespace-nowrap";
+
+            if (tab === 'diagnostic') {
+                diagSec.classList.remove('hidden');
+                tabDiag.className = "py-2 px-3 md:px-4 border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap";
+            } else if (tab === 'dashboard') {
+                dashSec.classList.remove('hidden');
+                tabDash.className = "py-2 px-3 md:px-4 border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap";
+                renderStudentDashboard();
+            } else if (tab === 'teacher') {
+                teacherSec.classList.remove('hidden');
+                tabTeacher.className = "py-2 px-3 md:px-4 border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap";
+                checkTeacherLockState();
+            }
+        }
+
+        function renderStudentDashboard() {
+            const targetId = document.getElementById('dashFilterId').value.trim();
+            const targetName = document.getElementById('dashFilterName').value.trim();
+            const banner = document.getElementById('dashStudentBanner');
+
+            if (charts.trend) charts.trend.destroy();
+            if (charts.weakness) charts.weakness.destroy();
+
+            if (!targetId || !targetName) {
+                banner.className = "bg-amber-50 border border-amber-200 px-4 py-3 rounded-lg text-sm text-amber-800 font-medium";
+                banner.innerText = "⚠️ 상단 조회창에 본인의 학번과 이름을 모두 입력한 뒤 [내 기록 조회] 버튼을 눌러주세요.";
+                document.getElementById('dashAvgScore').innerText = "0점";
+                document.getElementById('dashTryCount').innerText = "총 0회 진단 실시";
+                document.getElementById('dashCurrentLevel').innerText = "기록 없음";
+                document.getElementById('dashWeakArea').innerText = "기록 없음";
+                return;
+            }
+
+            setGlobalLoading(true);
+            banner.className = "bg-indigo-50 border border-indigo-100 px-4 py-3 rounded-lg text-sm text-indigo-700 font-medium";
+            banner.innerText = `⏳ Google 스프레드시트에서 [${targetId} ${targetName}] 학생의 기록을 조회하는 중입니다...`;
+
+            google.script.run
+                .withSuccessHandler((allRecords) => {
+                    setGlobalLoading(false);
+                    const myRecords = allRecords.filter(r => r.studentId === targetId && r.studentName === targetName);
+
+                    if (myRecords.length === 0) {
+                        banner.className = "bg-rose-50 border border-rose-200 px-4 py-3 rounded-lg text-sm text-rose-800 font-medium";
+                        banner.innerText = `❌ [${targetId} ${targetName}] 학생의 진단 제출 기록이 없습니다. 학번과 이름을 정확히 확인해 주세요.`;
+                        document.getElementById('dashAvgScore').innerText = "0점";
+                        document.getElementById('dashTryCount').innerText = "총 0회 진단 실시";
+                        document.getElementById('dashCurrentLevel').innerText = "기록 없음";
+                        document.getElementById('dashWeakArea').innerText = "기록 없음";
+                        return;
+                    }
+
+                    banner.className = "bg-indigo-50 border border-indigo-200 px-4 py-3 rounded-lg text-sm text-indigo-900 font-bold";
+                    banner.innerText = `👤 현재 조회 중인 학생: ${targetId} ${targetName} (총 ${myRecords.length}건의 개인 기록만 표시됨)`;
+
+                    const totalScore = myRecords.reduce((acc, r) => acc + r.score, 0);
+                    const avgScore = Math.round(totalScore / myRecords.length);
+                    const lastRecord = myRecords[myRecords.length - 1];
+
+                    document.getElementById('dashAvgScore').innerText = `${avgScore}점`;
+                    document.getElementById('dashTryCount').innerText = `총 ${myRecords.length}회 진단 실시`;
+                    document.getElementById('dashCurrentLevel').innerText = lastRecord.level;
+                    document.getElementById('dashWeakArea').innerText = lastRecord.weakChapter;
+
+                    const ctx1 = document.getElementById('trendChart').getContext('2d');
+                    charts.trend = new Chart(ctx1, {
+                        type: 'line',
+                        data: {
+                            labels: myRecords.map((r, i) => `${i+1}회차 (${r.timestamp})`),
+                            datasets: [{
+                                label: `${targetName} 학생 점수`,
+                                data: myRecords.map(r => r.score),
+                                borderColor: '#4f46e5',
+                                backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                                fill: true,
+                                tension: 0.2
+                            }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } } }
+                    });
+
+                    const levelCounts = { '심화': 0, '기초': 0, '오개념': 0 };
+                    myRecords.forEach(r => { levelCounts[r.level] = (levelCounts[r.level] || 0) + 1; });
+
+                    const ctx2 = document.getElementById('weaknessChart').getContext('2d');
+                    charts.weakness = new Chart(ctx2, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['심화', '기초', '오개념'],
+                            datasets: [{
+                                data: [levelCounts['심화'], levelCounts['기초'], levelCounts['오개념']],
+                                backgroundColor: ['#10b981', '#f59e0b', '#f43f5e']
+                            }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false }
+                    });
+                })
+                .withFailureHandler((err) => {
+                    setGlobalLoading(false);
+                    banner.className = "bg-rose-50 border border-rose-200 px-4 py-3 rounded-lg text-sm text-rose-800 font-medium";
+                    banner.innerText = `❌ 기록 조회 오류: ${err.message}`;
+                })
+                .getAllStudentRecordsFromServer();
+        }
+
+        function renderTeacherDashboard() {
+            const tableBody = document.getElementById('teacherTableBody');
+            setGlobalLoading(true);
+
+            google.script.run
+                .withSuccessHandler((records) => {
+                    setGlobalLoading(false);
+                    
+                    if (records.length === 0) {
+                        document.getElementById('tCardTotal').innerText = "0건";
+                        document.getElementById('tCardAvg').innerText = "0점";
+                        document.getElementById('tCardMisconcept').innerText = "0건";
+                        document.getElementById('tCardBasic').innerText = "0건";
+                        document.getElementById('tTableCount').innerText = "총 0건 제출";
+                        tableBody.innerHTML = `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">아직 제출된 진단 기록이 없습니다.</td></tr>`;
+                        if (charts.classLevel) charts.classLevel.destroy();
+                        if (charts.classMisconcept) charts.classMisconcept.destroy();
+                        return;
+                    }
+
+                    const totalCount = records.length;
+                    const avgScore = Math.round(records.reduce((a, b) => a + b.score, 0) / totalCount);
+                    const misCount = records.filter(r => r.level === '오개념').length;
+                    const basicCount = records.filter(r => r.level === '기초').length;
+
+                    document.getElementById('tCardTotal').innerText = `${totalCount}건`;
+                    document.getElementById('tCardAvg').innerText = `${avgScore}점`;
+                    document.getElementById('tCardMisconcept').innerText = `${misCount}건`;
+                    document.getElementById('tCardBasic').innerText = `${basicCount}건`;
+                    document.getElementById('tTableCount').innerText = `총 ${totalCount}건 제출`;
+
+                    tableBody.innerHTML = records.map(r => `
+                        <tr>
+                            <td class="px-4 py-3 text-xs text-slate-400">${r.timestamp}</td>
+                            <td class="px-4 py-3 font-medium text-slate-900">${r.studentId} ${r.studentName}</td>
+                            <td class="px-4 py-3">
+                                <span class="px-2 py-1 rounded text-xs font-bold ${r.level==='심화'?'bg-emerald-100 text-emerald-700':r.level==='오개념'?'bg-rose-100 text-rose-700':'bg-amber-100 text-amber-700'}">
+                                    ${r.level} (${r.score}점)
+                                </span>
+                            </td>
+                            <td class="px-4 py-3 text-xs">${r.misconceptions.length > 0 ? r.misconceptions.join(' / ') : '특이 오개념 없음 (모든 문항 정답)'}</td>
+                        </tr>
+                    `).reverse().join('');
+
+                    if (charts.classLevel) charts.classLevel.destroy();
+                    if (charts.classMisconcept) charts.classMisconcept.destroy();
+
+                    const levelCounts = { '심화': 0, '기초': 0, '오개념': 0 };
+                    records.forEach(r => { levelCounts[r.level]++; });
+
+                    const ctx1 = document.getElementById('classLevelChart').getContext('2d');
+                    charts.classLevel = new Chart(ctx1, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['심화 이해', '기초 수준', '오개념 형성'],
+                            datasets: [{
+                                data: [levelCounts['심화'], levelCounts['기초'], levelCounts['오개념']],
+                                backgroundColor: ['#10b981', '#f59e0b', '#f43f5e']
+                            }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false }
+                    });
+
+                    const questions = appState.questions || [];
+                    const chapterCounts = {};
+                    questions.forEach(q => { chapterCounts[q.chapter] = 0; });
+                    records.forEach(r => {
+                        if (r.weakChapter && r.weakChapter !== '없음') {
+                            chapterCounts[r.weakChapter] = (chapterCounts[r.weakChapter] || 0) + 1;
+                        }
+                    });
+
+                    const ctx2 = document.getElementById('classMisconceptChart').getContext('2d');
+                    charts.classMisconcept = new Chart(ctx2, {
+                        type: 'bar',
+                        data: {
+                            labels: Object.keys(chapterCounts),
+                            datasets: [{
+                                label: '취약/오개념 발생 건수',
+                                data: Object.values(chapterCounts),
+                                backgroundColor: '#6366f1',
+                                borderRadius: 6
+                            }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, stepSize: 1 } } }
+                    });
+                })
+                .withFailureHandler((err) => {
+                    setGlobalLoading(false);
+                    showInlineMessage('teacherActionStatus', `❌ 학급 통계 로드 오류: ${err.message}`, 'error');
+                })
+                .getAllStudentRecordsFromServer();
+        }
+    </script>
+</body>
+</html>
